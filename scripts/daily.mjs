@@ -16,6 +16,9 @@ const WATCH = [
   { label: "Clics vers LinkedIn", source: "google_analytics", metric: "event", subject: ["GA4 - clic_linkedin", "clic_linkedin"] },
   { label: "Impressions Google", source: "google_search_console", metric: "impressions" },
   { label: "Clics depuis Google", source: "google_search_console", metric: "clicks" },
+  { label: "Posts LinkedIn publiés", source: "linkedin", metric: "posts_published" },
+  { label: "Commentaires LinkedIn", source: "linkedin", metric: "comments_made" },
+  { label: "Réactions LinkedIn", source: "linkedin", metric: "reactions_made" },
 ];
 
 const iso = d => d.toISOString().slice(0, 10);
@@ -78,6 +81,9 @@ const body = [
   "",
   `*Google (Search Console, données jusqu'au ${lastDay.google_search_console ?? "?"})*`,
   ...results.filter(r => r.w.source === "google_search_console").map(say),
+  "",
+  "*LinkedIn (ton activité, depuis le 02/12/2026)*",
+  ...(results.some(r => r.w.source === "linkedin") ? results.filter(r => r.w.source === "linkedin").map(say) : ["• _pas encore d'activité enregistrée par LinkedIn_"]),
   "",
   "_Le calcul décide : un chiffre n'est « réel » que s'il sort de la fourchette des semaines précédentes._",
 ].join("\n");

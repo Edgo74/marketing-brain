@@ -15,9 +15,15 @@ jobs:
       PIPEDREAM_EXTERNAL_USER_ID: adam
       SUPABASE_URL: https://nagggocsfwangpcfehus.supabase.co
       SERVICE_ROLE_KEY: ${{ secrets.SERVICE_ROLE_KEY }}
+      LINKEDIN_DMA_TOKEN: ${{ secrets.LINKEDIN_DMA_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node scripts/collect.mjs
+      - id: linkedin
+        run: node scripts/linkedin.mjs
+        continue-on-error: true   # LinkedIn en panne ne doit pas bloquer le rapport
       - run: node scripts/daily.mjs
+      - if: steps.linkedin.outcome == 'failure'
+        run: echo "LinkedIn a échoué (jeton expiré ?) — voir l'étape linkedin" && exit 1
