@@ -1,0 +1,17 @@
+# Hermes (Nous Research) — l'agent du cerveau marketing, dans Slack
+app = "adam-hermes-brain"
+primary_region = "cdg"   # Paris
+
+[build]
+  image = "nousresearch/hermes-agent:latest"
+
+[processes]
+  app = "gateway run"
+
+[mounts]
+  source = "hermes_data"
+  destination = "/opt/data"   # mémoire, sessions, config de Hermes : survit aux redéploiements
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"
