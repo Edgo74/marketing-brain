@@ -16,6 +16,7 @@ jobs:
       SUPABASE_URL: https://nagggocsfwangpcfehus.supabase.co
       SERVICE_ROLE_KEY: ${{ secrets.SERVICE_ROLE_KEY }}
       LINKEDIN_DMA_TOKEN: ${{ secrets.LINKEDIN_DMA_TOKEN }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,6 +25,9 @@ jobs:
       - id: linkedin
         run: node scripts/linkedin.mjs
         continue-on-error: true   # LinkedIn en panne ne doit pas bloquer le rapport
+      - id: gmail
+        run: node scripts/gmail.mjs
+        continue-on-error: true
       - run: node scripts/daily.mjs
-      - if: steps.linkedin.outcome == 'failure'
-        run: echo "LinkedIn a échoué (jeton expiré ?) — voir l'étape linkedin" && exit 1
+      - if: steps.linkedin.outcome == 'failure' || steps.gmail.outcome == 'failure'
+        run: echo "LinkedIn ou Gmail a échoué — voir les étapes linkedin / gmail" && exit 1

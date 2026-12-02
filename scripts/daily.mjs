@@ -19,6 +19,10 @@ const WATCH = [
   { label: "Posts LinkedIn publiés", source: "linkedin", metric: "posts_published" },
   { label: "Commentaires LinkedIn", source: "linkedin", metric: "comments_made" },
   { label: "Réactions LinkedIn", source: "linkedin", metric: "reactions_made" },
+  { label: "Candidatures envoyées (accusés de réception)", source: "gmail", metric: "candidature_recue" },
+  { label: "Refus", source: "gmail", metric: "refus" },
+  { label: "Entretiens / recruteurs qui veulent te parler", source: "gmail", metric: "entretien" },
+  { label: "Offres", source: "gmail", metric: "offre" },
 ];
 
 const iso = d => d.toISOString().slice(0, 10);
@@ -70,6 +74,16 @@ const say = r => {
   return `• *${r.w.label}* : ${fmt(r.value)}${prev} — ${v}`;
 };
 
+// Vues de profil : LinkedIn envoie un total glissant par e-mail (« 227 personnes ont consulté votre profil »).
+// Ce n'est pas un compte par jour, donc pas de juge : on montre le dernier relevé et le précédent.
+function viewersLine() {
+  const v = rows.filter(r => r.source === "gmail" && r.metric === "profile_viewers_rolling").sort((a, b) => a.day.localeCompare(b.day));
+  if (!v.length) return [];
+  const last = v.at(-1), prev = v.at(-2);
+  const d = s => s.slice(8, 10) + "/" + s.slice(5, 7);
+  return [`• *Personnes qui ont vu ton profil* (dernier e-mail LinkedIn, ${d(last.day)}) : ${fmt(Number(last.value))}` + (prev ? ` (relevé du ${d(prev.day)} : ${fmt(Number(prev.value))})` : "")];
+}
+
 const today = iso(new Date());
 const real = results.filter(r => r.verdict === "real" || r.verdict === "likely");
 const body = [
@@ -84,6 +98,10 @@ const body = [
   "",
   "*LinkedIn (ton activité, depuis le 02/12/2026)*",
   ...(results.some(r => r.w.source === "linkedin") ? results.filter(r => r.w.source === "linkedin").map(say) : ["• _pas encore d'activité enregistrée par LinkedIn_"]),
+  ...viewersLine(),
+  "",
+  "*Candidatures (Gmail, une fois par entreprise)*",
+  ...results.filter(r => r.w.source === "gmail").map(say),
   "",
   "_Le calcul décide : un chiffre n'est « réel » que s'il sort de la fourchette des semaines précédentes._",
 ].join("\n");
