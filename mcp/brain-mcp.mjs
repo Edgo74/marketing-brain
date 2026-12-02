@@ -12,9 +12,33 @@ const tools = [
     inputSchema: { type: "object", properties: { change: { type: "string" }, why_now: { type: "string" }, source: { type: "string" }, metric: { type: "string" }, expected_direction: { type: "string", enum: ["up", "down"] }, check_on: { type: "string", description: "date YYYY-MM-DD où on vérifiera" } }, required: ["change", "why_now", "metric"] } },
   { name: "brain_log_change", description: "Noter dans le journal une chose livrée (article publié, page modifiée, post LinkedIn…), avec le pari.",
     inputSchema: { type: "object", properties: { channel: { type: "string" }, what: { type: "string" }, why: { type: "string" }, metric: { type: "string" }, shipped_on: { type: "string" } }, required: ["channel", "what"] } },
+  { name: "brain_decide_move", description: "Enregistrer la décision d'ADAM sur un move proposé (oui = approved, non = rejected). À utiliser UNIQUEMENT quand Adam écrit lui-même sa décision pour ce numéro de move. Jamais de ta propre initiative : personne ne valide ses propres moves.",
+    inputSchema: { type: "object", properties: { id: { type: "integer" }, decision: { type: "string", enum: ["approved", "rejected"] } }, required: ["id", "decision"] } },
+  { name: "brain_ship_move", description: "Quand Adam dit qu'un move validé est fait (« #12 livré ») : note la chose livrée dans le journal et passe le move en 'shipped'. Le calcul le vérifiera à sa date check_on.",
+    inputSchema: { type: "object", properties: { id: { type: "integer" }, what: { type: "string", description: "ce qui a été livré, en une phrase" }, channel: { type: "string", description: "site, linkedin, seo…" }, shipped_on: { type: "string", description: "YYYY-MM-DD, aujourd'hui par défaut" } }, required: ["id", "what", "channel"] } },
 ];
 
+const one = async (table, id) => (await fetch(`${URL_}/rest/v1/${table}?id=eq.${id}`, { headers: H }).then(r => r.json()))[0];
+const patch = (table, id, body) => fetch(`${URL_}/rest/v1/${table}?id=eq.${id}`, { method: "PATCH", headers: { ...H, Prefer: "return=representation" }, body: JSON.stringify(body) }).then(r => r.text());
+
 async function call(name, a) {
+  if (name === "brain_decide_move") {
+    const m = await one("moves", a.id);
+    if (!m) throw new Error(`move #${a.id} introuvable`);
+    if (m.status !== "proposed") throw new Error(`move #${a.id} est déjà « ${m.status} »`);
+    return patch("moves", a.id, { status: a.decision, decided_at: new Date().toISOString() });
+  }
+  if (name === "brain_ship_move") {
+    const m = await one("moves", a.id);
+    if (!m) throw new Error(`move #${a.id} introuvable`);
+    if (m.status !== "approved") throw new Error(`move #${a.id} n'est pas validé (statut « ${m.status} ») : Adam doit d'abord dire oui`);
+    const shipped_on = a.shipped_on ?? new Date().toISOString().slice(0, 10);
+    const [c] = await fetch(`${URL_}/rest/v1/changes`, { method: "POST", headers: { ...H, Prefer: "return=representation" },
+      body: JSON.stringify({ channel: a.channel, what: a.what, why: m.why_now, metric: m.metric, shipped_on }) }).then(r => r.json());
+    // la vérification se fait au moins 7 jours après la livraison
+    const minCheck = new Date(Date.parse(shipped_on) + 7 * 864e5).toISOString().slice(0, 10);
+    return patch("moves", a.id, { status: "shipped", change_id: c.id, check_on: m.check_on > minCheck ? m.check_on : minCheck });
+  }
   if (name === "brain_read") {
     if (!READ.includes(a.table)) throw new Error("table inconnue");
     const q = a.query ? a.query.replace(/^\?/, "") : "limit=50";

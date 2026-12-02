@@ -1,0 +1,23 @@
+name: Revue du lundi
+on:
+  schedule:
+    - cron: "30 6 * * 1"   # lundi 7h30 heure de Paris (hiver), après le rapport quotidien
+  workflow_dispatch: {}
+jobs:
+  weekly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PIPEDREAM_PROJECT_ID: ${{ secrets.PIPEDREAM_PROJECT_ID }}
+      PIPEDREAM_CLIENT_ID: ${{ secrets.PIPEDREAM_CLIENT_ID }}
+      PIPEDREAM_CLIENT_SECRET: ${{ secrets.PIPEDREAM_CLIENT_SECRET }}
+      PIPEDREAM_PROJECT_ENVIRONMENT: development
+      PIPEDREAM_EXTERNAL_USER_ID: adam
+      SUPABASE_URL: https://nagggocsfwangpcfehus.supabase.co
+      SERVICE_ROLE_KEY: ${{ secrets.SERVICE_ROLE_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/weekly.mjs
