@@ -1,7 +1,9 @@
 // Petit client Pipedream Connect : comptes + proxy vers les API des outils connectés
-import { readFileSync } from "node:fs";
-export const env = Object.fromEntries(readFileSync(new URL("../.env.local", import.meta.url), "utf8")
-  .split(/\r?\n/).filter(l => /^[A-Z_]+=/.test(l)).map(l => [l.split("=")[0], l.slice(l.indexOf("=") + 1).trim()]));
+import { existsSync, readFileSync } from "node:fs";
+// En local : .env.local. Sur GitHub Actions : les « Secrets » arrivent en variables d'environnement.
+const file = new URL("../.env.local", import.meta.url);
+export const env = existsSync(file) ? Object.fromEntries(readFileSync(file, "utf8")
+  .split(/\r?\n/).filter(l => /^[A-Z_]+=/.test(l)).map(l => [l.split("=")[0], l.slice(l.indexOf("=") + 1).trim()])) : process.env;
 const API = "https://api.pipedream.com/v1";
 let token;
 async function auth() {

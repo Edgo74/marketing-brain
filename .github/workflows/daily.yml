@@ -1,0 +1,23 @@
+name: Rapport quotidien
+on:
+  schedule:
+    - cron: "0 6 * * *"   # 7h heure de Paris (hiver)
+  workflow_dispatch: {}   # bouton « Run workflow » pour lancer à la main
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PIPEDREAM_PROJECT_ID: ${{ secrets.PIPEDREAM_PROJECT_ID }}
+      PIPEDREAM_CLIENT_ID: ${{ secrets.PIPEDREAM_CLIENT_ID }}
+      PIPEDREAM_CLIENT_SECRET: ${{ secrets.PIPEDREAM_CLIENT_SECRET }}
+      PIPEDREAM_PROJECT_ENVIRONMENT: development
+      PIPEDREAM_EXTERNAL_USER_ID: adam
+      SUPABASE_URL: https://nagggocsfwangpcfehus.supabase.co
+      SERVICE_ROLE_KEY: ${{ secrets.SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/collect.mjs
+      - run: node scripts/daily.mjs
