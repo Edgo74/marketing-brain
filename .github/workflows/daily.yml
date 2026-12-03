@@ -1,7 +1,10 @@
 name: Rapport quotidien
 on:
   schedule:
-    - cron: "0 6 * * *"   # 7h heure de Paris (hiver)
+    # GitHub saute parfois les tâches planifiées (surtout à l'heure pile) : plusieurs créneaux, le 1er qui passe envoie le rapport
+    - cron: "17 5 * * *"   # 6h17 Paris (hiver)
+    - cron: "47 6 * * *"   # 7h47, secours
+    - cron: "23 9 * * *"   # 10h23, secours
   workflow_dispatch: {}   # bouton « Run workflow » pour lancer à la main
 jobs:
   daily:
@@ -21,13 +24,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node scripts/collect.mjs
+      - id: sent
+        run: node scripts/sent-today.mjs
+      - if: steps.sent.outputs.done != 'true'
+        run: node scripts/collect.mjs
       - id: linkedin
+        if: steps.sent.outputs.done != 'true'
         run: node scripts/linkedin.mjs
         continue-on-error: true   # LinkedIn en panne ne doit pas bloquer le rapport
       - id: gmail
+        if: steps.sent.outputs.done != 'true'
         run: node scripts/gmail.mjs
         continue-on-error: true
-      - run: node scripts/daily.mjs
+      - if: steps.sent.outputs.done != 'true'
+        run: node scripts/daily.mjs
       - if: steps.linkedin.outcome == 'failure' || steps.gmail.outcome == 'failure'
         run: echo "LinkedIn ou Gmail a échoué — voir les étapes linkedin / gmail" && exit 1
